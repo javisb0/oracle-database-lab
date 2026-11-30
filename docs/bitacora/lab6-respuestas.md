@@ -6,7 +6,7 @@
 
 3. Tras `ALTER SYSTEM SET db_files = 250 SCOPE = SPFILE`, V$SPPARAMETER (el archivo) mostraba 250, ISSPECIFIED = TRUE y V$PARAMETER (la memoria en uso) seguía en 200. El cambio queda pendiente porque db_files es estático. Sin el RESET, en el siguiente reinicio la instancia habría arrancado con 250.
 
-4. `db_files` no estaba fijado en el SPFILE, así que RESET elimina la línea y devuelve el parámetro a su valor por defecto (Su estado anterior). RESET no deshace sino que devuelve al valor por defecto. Con `processes` no habría servido porque sí estaba fijado en el SPFILE, y mi PFILE lo demuestra con la línea `*.processes=<tu valor>` (PDF: 200). Un RESET lo habría cambiado en el próximo arranque, y la vuelta atrás correcta es volver a poner el valor guardado.
+4. `db_files` no estaba fijado en el SPFILE, así que RESET elimina la línea y devuelve el parámetro a su valor por defecto (Su estado anterior). RESET no deshace sino que devuelve al valor por defecto. Con `processes` no habría servido porque sí estaba fijado en el SPFILE, y mi PFILE lo demuestra con la línea `*.processes=200. Un RESET lo habría cambiado en el próximo arranque, y la vuelta atrás correcta es volver a poner el valor guardado.
 
 5. C##OPS_RO obtuvo ORA-01109. La instancia decía "Database opened" porque eso se refiere al CDB raíz, mientras que FREEPDB1 quedó en MOUNTED tras DISCARD STATE, que borró el estado guardado.
 
