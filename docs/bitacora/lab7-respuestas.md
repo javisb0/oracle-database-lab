@@ -76,3 +76,26 @@ Para usar el índice sin que nadie mas lo viera, lo cree con la clausula INVISIB
 17. (C14) Redo con el índice INVISIBLE y VISIBLE: ¿qué demuestra?
 Sin mantener el índice: 9008KB, índice invisible: 10403KB, índice visible: 10402KB.
 Esto demuestra que un índice invisible no es gratuito en escritura, aunque sea invisible Oracle sigue manteniendo su estructura actualizada en tiempo real.
+
+18. (C17) SLI y SLO; p95 antes y después; instantáneas AWR que usaste.
+El SLI es lo que se mide, la latencia p95 de la búsqueda, y SLO es el objetivo (p95 < 20ms)
+Antes -> 398.8 ms, incumple el SLO
+Después -> 1 ms, cumple el SLO
+Instantáneas AWR de la V1: V1_INI = 20 (18:45:37)
+Instantáneas AWR de la V2: V2_FIN = 21 (18:47:39)
+
+19. (C17) ¿Qué dijeron ASH, AWR y ADDM, y qué no podían decirte? ¿Cuál fue el ÚNICO cambio?
+ASH dijo que 0dbx7196jdajy acumula 296 de 341 muestras, 246 ON CPU y 50 resmgr:cpu quantum. Las 44 restantes son de 4hyvggxmf6usw y un log file sync. AWR dijo que 0dbx7196jdajy hizo 2584 ejecuciones, 293.2 s y 5228 lecturas por ejecución y ADDM dijo que el DB time es 337 segundos, 2.74 sesiones activas, y los 2 hallazgos, hallazgo 1: Top SQL statements (90.32%), hallazgo 2: Resource Manager CPU Throttling (26.87%).
+Ninguna puede decirte la causa de por qué ese SQL es caro.
+El único cambio fue que la web pasó de llamar a app.buscar_cp_v1 de tipo number a app.buscar_cp_v2 de tipo VARCHAR2 para que coincida con la columna.
+
+20. (C18) PLAN_HASH_VALUE y lecturas del lunes, del martes y con la línea base.
+Lunes con histograma -> PLAN_HASH_VALUE: 1767728868, lecturas por ejecución: 210
+Martes sin histograma -> PLAN_HASH_VALUE: 2571571058, lecturas por ejecución: 5227
+Martes con SPM -> PLAN_HASH_VALUE: 1767728868, lecturas por ejecución: 191, línea base: SQL_PLAN_0a27u7nan424ba00b9863
+
+21. (C18) ¿Qué hizo la evolución con el plan nuevo y por qué? ¿Qué queda pendiente para que no vuelva a pasar?
+Con las estadísticas del martes el optimizador siguió proponiendo el recorrido completo, ese plan quedó en el historial como AUTO-CAPTURE pero no aceptado, así que no se usa mientras no pase la evolución. La tarea de evolución ejecutó los dos planes y los comparó. Tardó 0,264 s y concluyó que el rendimiento del plan nuevo es 0,14462 veces el del plan base, ósea que es mucho peor. Oracle solo acepta un plan nuevo si demuestra ser mejor por lo tanto no es aceptado.
+la causa es que la preferencia METHOD_OPT de PEDIDO es FOR ALL COLUMNS SIZE 1, y la recogida nocturna elimina el histograma de ESTADO, habría que corregir la preferencia para conservarlo porque si no se vuelve a quitar automáticamente.
+
+
