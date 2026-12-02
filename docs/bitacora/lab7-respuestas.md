@@ -36,3 +36,23 @@ El disparador de logon lo que hacía era desactivar la gestión automática de l
 
 7. (C04) ¿Por qué el TOP 100 cabe en memoria y el informe completo no?
 El top 100 cabe en memoria porque no pasa de 1MB (Son 100 filas, las 100 mejores), mientras que el informe completo son 1000000, las cuales no caben dentro de ese MB.
+
+8. (C07) Copia el predicado que delata el problema en el plan real y explica de dónde sale.
+El predicado que delata el problema es: 2 - filter(TO_NUMBER("CODIGO_POSTAL")=:B1)
+Sale de que código postal es una columna VARCHAR2 y la aplicación envía B1 como número, esto hace que se cree una conversión implícita, que convierte el texto en número con TO_NUMBER y al aplicar una función a la columna ya no se puede usar el índice IX_T6_PED_CP como clave de búsqueda.
+
+9. (C07) Lecturas y p95 de V1 y V2. ¿Por qué EXPLAIN PLAN no lo vio?
+V1 tiene 5255 lecturas por búsqueda y 53,9ms de p95, V2 tiene 95 lecturas por búsqueda y 0.8ms de p95.
+EXPLAIN PLAN no lo vio porque no ejecuta la sentencia y no conoce el valor ni el tipo con el que llega la variable, simplemente se limita a comparar texto con texto.
+
+10. (C08) Estimación y filas reales antes y después del grupo de columnas. ¿En qué línea del plan se separan por
+primera vez?
+Línea 4 -> INDEX RANGE SCAN IX_T6_CLI_CIUDAD, E-Rows antes: 50, E-Rows después: 50, A-Rows: 56
+Línea 3 -> TABLE ACCESS BY INDEX ROWID BATCHED CLIENTE, E-Rows antes: 3, E-Rows después: 50, A-Rows: 56
+Línea 2 -> NESTED LOOPS de cliente a índice de pedidos, E-Rows antes: 30, E-Rows después: 500, A-Rows: 599
+Línea 1 -> NESTED LOOPS a pedidos, E-Rows antes: 28, E-Rows después: 496, A-Rows: 599
+Se separan por primera vez en la línea 3 porque las E-Rows pasan de 3 a 50.
+
+11. (C08) ¿Por qué el optimizador multiplicaba mal las dos selectividades?
+Por la falta de información que se le da, si no tiene ninguna información el optimizador supone que los predicados son independientes y multiplica sus selectividades. Pero estas columnas NO son independientes, como están correlacionadas entonces el resultado da mal.
+
