@@ -56,3 +56,23 @@ Se separan por primera vez en la línea 3 porque las E-Rows pasan de 3 a 50.
 11. (C08) ¿Por qué el optimizador multiplicaba mal las dos selectividades?
 Por la falta de información que se le da, si no tiene ninguna información el optimizador supone que los predicados son independientes y multiplica sus selectividades. Pero estas columnas NO son independientes, como están correlacionadas entonces el resultado da mal.
 
+12. (C12) Filas según las estadísticas y reales; método de unión y lecturas antes y después.
+Según las estadísticas, CARRITO tenía 100 filas y en la realidad tenía 200 100. Antes, el optimizador eligió NESTED LOOPS con 200000 visitas al índice de PEDIDO, 212 222 lecturas lógicas y 154 ms. Después de GATHER_TABLE_STATS, usa HASH JOIN con 5 941 lecturas y unos 90 ms, unas 36 veces menos lecturas
+
+13. (C12) ¿Por qué la tarea automática no lo habría arreglado a tiempo? ¿Quién debe recoger y cuándo?
+Porque actúa en una ventana horaria, no por la carga. Su ventana horaria es a las 22:00, 4h. Debe recoger el proceso que carga los datos, justo después del commit y antes de los informes.
+
+14. (C13) Describe el ciclo que seguiste (pendientes, probar, publicar, restaurar, bloquear) con la vista que
+comprueba cada paso.
+El ciclo fue: pendientes, PUBLISH = FALSE y recogida con histograma en ESTADO, comprobado con DBA_TAB_STATISTICS frente a DBA_TAB_PENDING_STATS, probar: optimizer_use_pending_statistics = TRUE solo en la sesión y EXPLAIN PLAN en PLAN_TABLE, con 185 277 estimadas frente a 250 000 antes, publicar, PUBLISH_PENDING_STATS y PUBLISH = TRUE, con STALE_STATS = NO en DBA_TAB_STATISTICS,  restaurar, RESTORE_TABLE_STATS a hace 60 s, con el historial en DBA_TAB_STATS_HISTORY y ESTADO de nuevo sin histograma en DBA_TAB_COL_STATISTICS, bloquear, LOCK_TABLE_STATS, con STATTYPE_LOCKED = ALL en DBA_TAB_STATISTICS
+
+15. (C13) ¿Qué error obtuviste al recoger sobre estadísticas bloqueadas y cómo se recoge si de verdad hace falta?
+Obtuve el error ORA-20005: object statistics are locked. Es un error cometido a propósito con el fin de proteger la tabla. Si de verdad hace falta se ejecutaría LOCK_TABLE_STATS, se recoge y luego se volvería a bloquear.
+
+16. (C14) Lecturas por apertura del panel antes y después. ¿Cómo probaste el índice sin que lo viera nadie más?
+Antes: 5261 lecturas lógicas por apertura, después: 118 lecturas lógicas por apertura.
+Para usar el índice sin que nadie mas lo viera, lo cree con la clausula INVISIBLE, luego se activo su uso para la sesión de pruebas mediante ALTER SESSION SET optimizer_use_invisible_indexes = TRUE, después lo volví a poner en VISIBLE.
+
+17. (C14) Redo con el índice INVISIBLE y VISIBLE: ¿qué demuestra?
+Sin mantener el índice: 9008KB, índice invisible: 10403KB, índice visible: 10402KB.
+Esto demuestra que un índice invisible no es gratuito en escritura, aunque sea invisible Oracle sigue manteniendo su estructura actualizada en tiempo real.
