@@ -15,4 +15,24 @@ Domina resmgr:cpu quantum, con un 71.9 % de las muestras, solo el 28.1 % del tie
 8 Sesión: 11.9 * 0.6605 = 7.86
 La ley se cumple, el número calculado (N) coincide con el número de sesiones lanzadas (Son números muy próximos).
 
+4. (C03) Análisis completos y tiempo con literales, con variables de enlace y con CURSOR_SHARING = FORCE (tus
+cifras).
+Literales -> Hard parses: 5051, tiempo total: 2990 ms, ms por ficha: 0.598
+Variables de enlace -> Hard parses: 28, tiempo total: 190 ms, ms por ficha: 0.038
+CURSOR_SHARING = FORCE -> Hard parses: 28, tiempo total: 120 ms, ms por ficha: 0.024
+Con literales, la aplicación provocó 5051 hard parses en 5000 fichas y tardó 2990 ms (0,598 ms/ficha), de los cuales 2560 ms fueron análisis. Con variables de enlace bajó a 28 hard parses y 120 ms (0,024 ms/ficha), unas 25 veces más rápido. Con CURSOR_SHARING = FORCE también quedó en 28 hard parses y 190 ms (0,038 ms/ficha), unas 16 veces más rápido que con literales y algo más lento que con bind, pero sin cambiar el código.
 
+5. (C03) ¿Por qué FORCE es un puente y no la solución? ¿Qué ve el DBA en V$SQL que lo delata
+(FORCE_MATCHING_SIGNATURE)?
+Force no es la solución porque no corrige el código, es un parche que se aplica a todo, pero aun así, sigue siendo vulnerable a ataques por inyección SQL, está pensado para cuando no se puede tocar el código.
+El DBA ve que en los literales cada valor genera un SQL_ID distinto, pero todos comparten la misma FORCE_MATCHING_SIGNATURE, que se calcula ignorando los literales, esto es lo que lo delata.
+
+6. (C04) Bloques de TEMP, tipo de pasada y tiempo del informe antes y después. ¿Qué hacía el disparador de logon?
+LEGADO -> Filas: 1000000, ms: 3160, TEMP_ESCRITOS: 5456, TEMP_LEIDOS: 5456, POLITICA: manual
+AUTO_COMPLETO -> Filas: 1000000, ms: 550, TEMP_ESCRITOS: 0, TEMP_LEIDOS: 0, POLITICA: auto
+AUTO_TOP100 -> Filas: 100, ms: 80, TEMP_ESCRITOS: 0, TEMP_LEIDOS: 0, POLITICA: auto
+Pasa de manual a auto (De 3160 ms a 550), luego pasa al informe de 100 filas y pasa a 80ms. Con política manual escribe y lee 5456 temps.
+El disparador de logon lo que hacía era desactivar la gestión automática de la PGA para esa sesión y limitaba cada ordenación a 1 MB aunque la instancia tuviera PGA de sobra, la herramienta de informes lo heredaba sin que nadie lo viera.
+
+7. (C04) ¿Por qué el TOP 100 cabe en memoria y el informe completo no?
+El top 100 cabe en memoria porque no pasa de 1MB (Son 100 filas, las 100 mejores), mientras que el informe completo son 1000000, las cuales no caben dentro de ese MB.

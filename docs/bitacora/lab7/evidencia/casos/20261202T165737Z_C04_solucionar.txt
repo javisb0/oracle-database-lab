@@ -1,0 +1,39 @@
+== EVIDENCIA alumno=E059 hora=2026-12-02T16:57:38Z origen=t6/C04_solucionar
+== EVIDENCIA contenedor=496e6a6edc9f dbid=1509902213 arranque=2026-12-02T15:33:23 scn=11424243
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO ON
+SYS@FREE> DROP TRIGGER t6.c04_legado;
+
+Trigger dropped.
+
+SYS@FREE> SET ECHO OFF
+== 1 · El mismo informe completo, ahora con la PGA automática ==
+Connected.
+
+PL/SQL procedure successfully completed.
+
+Connected.
+
+Session altered.
+
+== 2 · El informe que de verdad necesita la pantalla: las 100 primeras filas ==
+Connected.
+
+PL/SQL procedure successfully completed.
+
+Connected.
+
+Session altered.
+
+MODO                FILAS         MS TEMP_ESCRITOS TEMP_LEIDOS POLITICA
+-------------- ---------- ---------- ------------- ----------- ----------
+LEGADO            1000000       3160          5456        5456 MANUAL
+AUTO_COMPLETO     1000000        550             0           0 AUTO
+AUTO_TOP100           100         80             0           0 AUTO
+
+3 rows selected.
+
