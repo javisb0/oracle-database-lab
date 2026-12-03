@@ -1,5 +1,6 @@
 # Laboratorio 6 · Respuestas · E059 
 
+## Parte B · C01 · Más sesiones no es más rendimiento
 1. (C01) ¿Cuántas llamadas por segundo y qué p95 tuviste con 1, 2 y 8 sesiones? ¿Qué número de sesiones
 recomiendas y por qué?
 LLAMADAS= 1 sesión: 7.6 llamadas/seg, 2 sesiones: 13.8 llamadas/seg, 8 sesiones: 11.9 llamadas/seg
@@ -15,6 +16,7 @@ Domina resmgr:cpu quantum, con un 71.9 % de las muestras, solo el 28.1 % del tie
 8 Sesión: 11.9 * 0.6605 = 7.86
 La ley se cumple, el número calculado (N) coincide con el número de sesiones lanzadas (Son números muy próximos).
 
+## Parte C · C03 · Literales y análisis completos
 4. (C03) Análisis completos y tiempo con literales, con variables de enlace y con CURSOR_SHARING = FORCE (tus
 cifras).
 Literales -> Hard parses: 5051, tiempo total: 2990 ms, ms por ficha: 0.598
@@ -27,6 +29,7 @@ Con literales, la aplicación provocó 5051 hard parses en 5000 fichas y tardó 
 Force no es la solución porque no corrige el código, es un parche que se aplica a todo, pero aun así, sigue siendo vulnerable a ataques por inyección SQL, está pensado para cuando no se puede tocar el código.
 El DBA ve que en los literales cada valor genera un SQL_ID distinto, pero todos comparten la misma FORCE_MATCHING_SIGNATURE, que se calcula ignorando los literales, esto es lo que lo delata.
 
+## Parte C · C04 · El informe que se desborda a TEMP
 6. (C04) Bloques de TEMP, tipo de pasada y tiempo del informe antes y después. ¿Qué hacía el disparador de logon?
 LEGADO -> Filas: 1000000, ms: 3160, TEMP_ESCRITOS: 5456, TEMP_LEIDOS: 5456, POLITICA: manual
 AUTO_COMPLETO -> Filas: 1000000, ms: 550, TEMP_ESCRITOS: 0, TEMP_LEIDOS: 0, POLITICA: auto
@@ -37,6 +40,7 @@ El disparador de logon lo que hacía era desactivar la gestión automática de l
 7. (C04) ¿Por qué el TOP 100 cabe en memoria y el informe completo no?
 El top 100 cabe en memoria porque no pasa de 1MB (Son 100 filas, las 100 mejores), mientras que el informe completo son 1000000, las cuales no caben dentro de ese MB.
 
+## Parte D · C07 · EXPLAIN PLAN frente al plan real
 8. (C07) Copia el predicado que delata el problema en el plan real y explica de dónde sale.
 El predicado que delata el problema es: 2 - filter(TO_NUMBER("CODIGO_POSTAL")=:B1)
 Sale de que código postal es una columna VARCHAR2 y la aplicación envía B1 como número, esto hace que se cree una conversión implícita, que convierte el texto en número con TO_NUMBER y al aplicar una función a la columna ya no se puede usar el índice IX_T6_PED_CP como clave de búsqueda.
@@ -45,6 +49,7 @@ Sale de que código postal es una columna VARCHAR2 y la aplicación envía B1 co
 V1 tiene 5255 lecturas por búsqueda y 53,9ms de p95, V2 tiene 95 lecturas por búsqueda y 0.8ms de p95.
 EXPLAIN PLAN no lo vio porque no ejecuta la sentencia y no conoce el valor ni el tipo con el que llega la variable, simplemente se limita a comparar texto con texto.
 
+## Parte D · C08 · E-Rows frente a A-Rows
 10. (C08) Estimación y filas reales antes y después del grupo de columnas. ¿En qué línea del plan se separan por
 primera vez?
 Línea 4 -> INDEX RANGE SCAN IX_T6_CLI_CIUDAD, E-Rows antes: 50, E-Rows después: 50, A-Rows: 56
@@ -56,12 +61,14 @@ Se separan por primera vez en la línea 3 porque las E-Rows pasan de 3 a 50.
 11. (C08) ¿Por qué el optimizador multiplicaba mal las dos selectividades?
 Por la falta de información que se le da, si no tiene ninguna información el optimizador supone que los predicados son independientes y multiplica sus selectividades. Pero estas columnas NO son independientes, como están correlacionadas entonces el resultado da mal.
 
+## Parte E · C12 · Estadísticas obsoletas
 12. (C12) Filas según las estadísticas y reales; método de unión y lecturas antes y después.
 Según las estadísticas, CARRITO tenía 100 filas y en la realidad tenía 200 100. Antes, el optimizador eligió NESTED LOOPS con 200000 visitas al índice de PEDIDO, 212 222 lecturas lógicas y 154 ms. Después de GATHER_TABLE_STATS, usa HASH JOIN con 5 941 lecturas y unos 90 ms, unas 36 veces menos lecturas
 
 13. (C12) ¿Por qué la tarea automática no lo habría arreglado a tiempo? ¿Quién debe recoger y cuándo?
 Porque actúa en una ventana horaria, no por la carga. Su ventana horaria es a las 22:00, 4h. Debe recoger el proceso que carga los datos, justo después del commit y antes de los informes.
 
+## Parte E · C13 · El ciclo de estadísticas con red
 14. (C13) Describe el ciclo que seguiste (pendientes, probar, publicar, restaurar, bloquear) con la vista que
 comprueba cada paso.
 El ciclo fue: pendientes, PUBLISH = FALSE y recogida con histograma en ESTADO, comprobado con DBA_TAB_STATISTICS frente a DBA_TAB_PENDING_STATS, probar: optimizer_use_pending_statistics = TRUE solo en la sesión y EXPLAIN PLAN en PLAN_TABLE, con 185 277 estimadas frente a 250 000 antes, publicar, PUBLISH_PENDING_STATS y PUBLISH = TRUE, con STALE_STATS = NO en DBA_TAB_STATISTICS,  restaurar, RESTORE_TABLE_STATS a hace 60 s, con el historial en DBA_TAB_STATS_HISTORY y ESTADO de nuevo sin histograma en DBA_TAB_COL_STATISTICS, bloquear, LOCK_TABLE_STATS, con STATTYPE_LOCKED = ALL en DBA_TAB_STATISTICS
@@ -69,6 +76,7 @@ El ciclo fue: pendientes, PUBLISH = FALSE y recogida con histograma en ESTADO, c
 15. (C13) ¿Qué error obtuviste al recoger sobre estadísticas bloqueadas y cómo se recoge si de verdad hace falta?
 Obtuve el error ORA-20005: object statistics are locked. Es un error cometido a propósito con el fin de proteger la tabla. Si de verdad hace falta se ejecutaría LOCK_TABLE_STATS, se recoge y luego se volvería a bloquear.
 
+## Parte E · C14 · El índice invisible
 16. (C14) Lecturas por apertura del panel antes y después. ¿Cómo probaste el índice sin que lo viera nadie más?
 Antes: 5261 lecturas lógicas por apertura, después: 118 lecturas lógicas por apertura.
 Para usar el índice sin que nadie mas lo viera, lo cree con la clausula INVISIBLE, luego se activo su uso para la sesión de pruebas mediante ALTER SESSION SET optimizer_use_invisible_indexes = TRUE, después lo volví a poner en VISIBLE.
@@ -77,6 +85,7 @@ Para usar el índice sin que nadie mas lo viera, lo cree con la clausula INVISIB
 Sin mantener el índice: 9008KB, índice invisible: 10403KB, índice visible: 10402KB.
 Esto demuestra que un índice invisible no es gratuito en escritura, aunque sea invisible Oracle sigue manteniendo su estructura actualizada en tiempo real.
 
+## Parte F · C17 · INC-604 con AWR, ASH y ADDM
 18. (C17) SLI y SLO; p95 antes y después; instantáneas AWR que usaste.
 El SLI es lo que se mide, la latencia p95 de la búsqueda, y SLO es el objetivo (p95 < 20ms)
 Antes -> 398.8 ms, incumple el SLO
@@ -89,6 +98,7 @@ ASH dijo que 0dbx7196jdajy acumula 296 de 341 muestras, 246 ON CPU y 50 resmgr:c
 Ninguna puede decirte la causa de por qué ese SQL es caro.
 El único cambio fue que la web pasó de llamar a app.buscar_cp_v1 de tipo number a app.buscar_cp_v2 de tipo VARCHAR2 para que coincida con la columna.
 
+## Parte F · C18 · SQL Plan Management
 20. (C18) PLAN_HASH_VALUE y lecturas del lunes, del martes y con la línea base.
 Lunes con histograma -> PLAN_HASH_VALUE: 1767728868, lecturas por ejecución: 210
 Martes sin histograma -> PLAN_HASH_VALUE: 2571571058, lecturas por ejecución: 5227
@@ -98,9 +108,9 @@ Martes con SPM -> PLAN_HASH_VALUE: 1767728868, lecturas por ejecución: 191, lí
 Con las estadísticas del martes el optimizador siguió proponiendo el recorrido completo, ese plan quedó en el historial como AUTO-CAPTURE pero no aceptado, así que no se usa mientras no pase la evolución. La tarea de evolución ejecutó los dos planes y los comparó. Tardó 0,264 s y concluyó que el rendimiento del plan nuevo es 0,14462 veces el del plan base, ósea que es mucho peor. Oracle solo acepta un plan nuevo si demuestra ser mejor por lo tanto no es aceptado.
 la causa es que la preferencia METHOD_OPT de PEDIDO es FOR ALL COLUMNS SIZE 1, y la recogida nocturna elimina el histograma de ESTADO, habría que corregir la preferencia para conservarlo porque si no se vuelve a quitar automáticamente.
 
-TRES INCIDENTES
+## Parte G · Incidente 1 · INC-605
 
-# INC-605 · «El informe de cestas abandonadas tarda desde la carga de anoche»
+# «El informe de cestas abandonadas tarda desde la carga de anoche»
 
 **Ticket (Marketing, 08:10):** «El informe de cestas abandonadas tardaba un segundo; hoy tarda bastante más. No hemos cambiado nada.»
 
@@ -134,7 +144,8 @@ EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'TRUE');
 Comprobamos que esta arreglado con la herramienta incidente INC-605 verificar y sale todo ok.
 Para que no vuelva a pasar hay que ver por que estaba la tabla bloqueada, si no hace falta bloquearla se deja como esta, si si hace falta simplemente ponemos force => TRUE
 
-# INC-606 · «La búsqueda por código postal va lenta y nadie ha desplegado nada»
+## Parte G · Incidente 2 · INC-606
+# «La búsqueda por código postal va lenta y nadie ha desplegado nada»
 
 **Ticket (Atención al cliente, 11:30):** «La pantalla de pedidos por código postal vuelve a ir lenta, como en el INC-604.
 Desarrollo jura que sigue en producción la V2.»
@@ -157,8 +168,8 @@ Sale valid y visible, por lo tanto la V2 ya puede usar el índice
 Utilizamos la herramienta incidente INC-606 verificar y sale todo ok.
 Para prevenir que vuelva a suceder el error simplemente dejamos el índice visible para que V2 pueda seguir utilizándolo, así va más rápido.
 
-$ incidente INC-609 pistas
-# INC-609 · «Los informes de la aplicación escriben en TEMP y tardan el doble»
+## Parte G · Incidente 3 · INC-609
+# «Los informes de la aplicación escriben en TEMP y tardan el doble»
 
 **Ticket (Finanzas, 09:20):** «El informe de ventas por cliente tarda el doble. El DBA de noche dice que la PGA está
 de sobra (pga_aggregate_target tiene margen) y que no es cosa de la base.»
@@ -186,6 +197,7 @@ ALTER TRIGGER t6.trg_sesion_aplicacion DISABLE;
 Una vez hecho esto comprobamos que todo este bien con incidente INC-609 verificar y sale todo en ok.
 Para impedir que vuelva a suceder dejamos el trigger desactivado y nos aseguramos de que nadie lo vuelva a activar o que nadie vuelva a poner la política en manual.
 
+## Parte H · Reflexión
 22. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
 La que dio más mejora por menos riesgo fue la corrección del tipo de dato en la búsqueda por código postal, cuando la web pasó de llamar a buscar_cp_v1 a buscar_cp_v2
 Pasó de p95, de 398.8ms a 1 ms. Lecturas por ejecución, de 5228 a 94. Capacidad con la misma carga, de 2585 a 32 125 búsquedas. Todo esto con un riesgo muy bajo, porque es un único cambio en la forma de llamar al procedimiento y no toca parámetros de la instancia.
