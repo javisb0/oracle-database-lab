@@ -1,0 +1,73 @@
+== EVIDENCIA alumno=E059 hora=2026-12-03T00:57:35Z origen=t6/plan
+== EVIDENCIA contenedor=496e6a6edc9f dbid=1509902213 arranque=2026-12-02T22:39:14 scn=12490231
+== 1 · Hijos del cursor 53mx77snb43uw ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058         20       39.1       5312 Y    N
+
+         1 2571571058          1       63.2       5227 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1447 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     91 |  1447   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("CODIGO_POSTAL"=:B1)
+
+SQL_ID  53mx77snb43uw, child number 1
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1447 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     91 |  1447   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("CODIGO_POSTAL"=:B1)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        25 2982358210      31928        0.5         94
+        24 2982358210         20        3.2        156
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
