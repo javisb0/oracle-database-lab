@@ -98,4 +98,117 @@ Martes con SPM -> PLAN_HASH_VALUE: 1767728868, lecturas por ejecución: 191, lí
 Con las estadísticas del martes el optimizador siguió proponiendo el recorrido completo, ese plan quedó en el historial como AUTO-CAPTURE pero no aceptado, así que no se usa mientras no pase la evolución. La tarea de evolución ejecutó los dos planes y los comparó. Tardó 0,264 s y concluyó que el rendimiento del plan nuevo es 0,14462 veces el del plan base, ósea que es mucho peor. Oracle solo acepta un plan nuevo si demuestra ser mejor por lo tanto no es aceptado.
 la causa es que la preferencia METHOD_OPT de PEDIDO es FOR ALL COLUMNS SIZE 1, y la recogida nocturna elimina el histograma de ESTADO, habría que corregir la preferencia para conservarlo porque si no se vuelve a quitar automáticamente.
 
+TRES INCIDENTES
+
+# INC-605 · «El informe de cestas abandonadas tarda desde la carga de anoche»
+
+**Ticket (Marketing, 08:10):** «El informe de cestas abandonadas tardaba un segundo; hoy tarda bastante más. No hemos cambiado nada.»
+
+**El informe:** `SELECT COUNT(*), SUM(p.importe) FROM t6.cesta k JOIN t6.pedido p ON p.id_pedido = k.id_pedido`
+(la herramienta de informes abre su sesión con `optimizer_adaptive_plans = FALSE`).
+
+**Por dónde empezar:** playbook **PB-3 · El plan cambió** y runbook **RB-2 · Estadísticas con red**.
+Herramientas: `t6 estad CESTA`, `t6 plan SQL_ID`. Caso que lo prepara: **C12** (y **C13** para lo que encontrarás).
+
+Primero hay que comprobar la razón de por qué tarda más, mi primera sospecha es que hay un número mayor de filas de las que se piensa el optimizador.
+Ejecutamos:
+SELECT num_rows, last_analyzed, stale_stats, stattype_locked
+FROM   dba_tab_statistics
+WHERE  owner = 'T6' AND table_name = 'CESTA';
+y
+SELECT COUNT(*) FROM t6.cesta;
+Mi hipótesis es cierta, el optimizador cree que CESTA tiene 100 filas, así que elige NESTED LOOPS por la PK de PEDIDO. Con 209100 filas eso son más de 200 000 visitas al índice y a la tabla por eso ahora tarda mucho más. La tarea auto optimizer stats collection omite las tablas con estadísticas bloqueadas, aunque estén marcadas como obsoletas.
+Para arreglar esto primero vamos a desbloquear y recogerlas como pendientes:
+EXEC DBMS_STATS.UNLOCK_TABLE_STATS('T6', 'CESTA');
+EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'FALSE');
+EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CESTA');
+Luego probamos en la sesión:
+ALTER SESSION SET optimizer_adaptive_plans = FALSE;
+ALTER SESSION SET optimizer_use_pending_statistics = TRUE;
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+ALTER SESSION SET optimizer_use_pending_statistics = FALSE;
+Comprobamos con la sentencia select que sale HASH JOIN y una estimación de CESTA de 209000 filas
+Después de comprobarlo publicamos:
+EXEC DBMS_STATS.PUBLISH_PENDING_STATS('T6', 'CESTA', no_invalidate => FALSE);
+EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'TRUE');
+Comprobamos que esta arreglado con la herramienta incidente INC-605 verificar y sale todo ok.
+Para que no vuelva a pasar hay que ver por que estaba la tabla bloqueada, si no hace falta bloquearla se deja como esta, si si hace falta simplemente ponemos force => TRUE
+
+# INC-606 · «La búsqueda por código postal va lenta y nadie ha desplegado nada»
+
+**Ticket (Atención al cliente, 11:30):** «La pantalla de pedidos por código postal vuelve a ir lenta, como en el INC-604.
+Desarrollo jura que sigue en producción la V2.»
+
+**La búsqueda:** `t6.app.buscar_cp_v2(:cp)` (marca `t6_cp_v2` en el SQL). Pruébala con la aplicación:
+`ESTUDIANTE` no importa aquí; basta con `caso C17 solucionar` o llamar a `buscar_cp_v2` desde T6_APP.
+
+**Por dónde empezar:** playbook **PB-2 · Una consulta va lenta** y runbook **RB-3 · Índices con red**.
+Herramientas: `t6 top 5 gets t6_cp`, `t6 plan SQL_ID`, `t6 indices PEDIDO`. Casos: **C07**, **C14**, **C17**
+
+La primera hipótesis que se me viene a la cabeza es que el índice usado esta invisible, por lo tanto hace el recorrido completo por eso tarda tanto, para comprobar si es verdad usamos:
+$ t6 indices PEDIDO
+Al ejecutar esto, se confirma mi hipótesis. El índice IX_T6_PED_CP esta invisible, así que vamos a arreglarlo.
+ALTER INDEX t6.ix_t6_ped_cp VISIBLE;
+Hacemos que el índice sea visible y comprobamos el estatus y la visibilidad.
+SELECT index_name, status, visibility
+FROM   dba_indexes
+WHERE  owner = 'T6' AND index_name = 'IX_T6_PED_CP';
+Sale valid y visible, por lo tanto la V2 ya puede usar el índice
+Utilizamos la herramienta incidente INC-606 verificar y sale todo ok.
+Para prevenir que vuelva a suceder el error simplemente dejamos el índice visible para que V2 pueda seguir utilizándolo, así va más rápido.
+
+$ incidente INC-609 pistas
+# INC-609 · «Los informes de la aplicación escriben en TEMP y tardan el doble»
+
+**Ticket (Finanzas, 09:20):** «El informe de ventas por cliente tarda el doble. El DBA de noche dice que la PGA está
+de sobra (pga_aggregate_target tiene margen) y que no es cosa de la base.»
+
+**El informe (como T6_APP):** `SELECT id_cliente, COUNT(*), SUM(importe) FROM t6.pedido GROUP BY id_cliente ORDER BY 3 DESC`
+
+**Por dónde empezar:** playbook **PB-4 · TEMP y memoria de trabajo**. Herramientas: `t6 memoria`, `t6 sesiones`,
+y las vistas de las áreas de trabajo (V$SQL_WORKAREA). Casos: **C04** (el más parecido), **C19**, **C22**.
+
+**Lo que se comprueba al verificar:** que una sesión NUEVA de la aplicación trabaja con la memoria automática y que
+el informe ya no se desborda. Escribe en la bitácora por qué subir pga_aggregate_target no lo habría arreglado.
+
+Este incidente dice que el informe tarda el doble, la PGA está de sobra, por lo tanto no falta memoria entonces el problema tiene que estar en otro lado. Lo primero que se me vino a la cabeza fue pensar en la política de la sesión, hay que comprobar si está en manual:
+SELECT s.username, e.name, e.value
+FROM   v$session s JOIN v$ses_optimizer_env e ON e.sid = s.sid
+WHERE  s.username = 'T6_APP'
+AND    e.name IN ('workarea_size_policy', 'sort_area_size');
+Con esto comprobamos que mi sospecha era cierta, workarea_size_policy esta en manual y además tiene un sort_area_size de 112KB, el cual es bastante pequeño.
+Que esté así puede darse porque alguien lo ha puesto así manualmente, o que haya algo que lo ponga al conectarse (Un trigger), vamos a probar a buscar si hay algún trigger que lo ponga:
+SELECT owner, trigger_name, status
+FROM   dba_triggers
+WHERE  triggering_event LIKE '%LOGON%';
+Esta consulta confirma mi segunda hipótesis, es un trigger (trg_sesion_aplicacion) el responsable de que esté en manual, por lo tanto vamos a desactivarlo:
+ALTER TRIGGER t6.trg_sesion_aplicacion DISABLE;
+Una vez hecho esto comprobamos que todo este bien con incidente INC-609 verificar y sale todo en ok.
+Para impedir que vuelva a suceder dejamos el trigger desactivado y nos aseguramos de que nadie lo vuelva a activar o que nadie vuelva a poner la política en manual.
+
+22. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
+La que dio más mejora por menos riesgo fue la corrección del tipo de dato en la búsqueda por código postal, cuando la web pasó de llamar a buscar_cp_v1 a buscar_cp_v2
+Pasó de p95, de 398.8ms a 1 ms. Lecturas por ejecución, de 5228 a 94. Capacidad con la misma carga, de 2585 a 32 125 búsquedas. Todo esto con un riesgo muy bajo, porque es un único cambio en la forma de llamar al procedimiento y no toca parámetros de la instancia.
+
+PREGUNTAS DE EXAMEN
+Pregunta S1, A, se encuentra en la parte B
+Pregunta S2, B, se encuentra en la parte F
+Pregunta S3, B, se encuentra en la parte C
+Pregunta S4, A, se encuentra en la parte D
+Pregunta S5, B, se encuentra en la parte D
+Pregunta S6, A y B, se encuentra en la parte D
+Pregunta S7, B, se encuentra en la parte E
+Pregunta S8, B, se encuentra en la parte D
+Pregunta S9, A, se encuentra en la parte E
+Pregunta S10, A, se encuentra en la parte E
+Pregunta S11, A, se encuentra en la parte E
+Pregunta S12, A y B, se encuentra en la parte F
+Pregunta S13, A, se encuentra en la parte B
+Pregunta S14, A, se encuentra en la parte F
+Pregunta S15, A, se encuentra en la parte F
+Pregunta S16, A, se encuentra en la parte F
+Pregunta S17, A, se encuentra en la parte F
+Pregunta S18, A, se encuentra en la parte F
+Pregunta S19, A y B, se encuentra en la parte E
+Pregunta S20, A, se encuentra en la parte F
 
