@@ -2,3 +2,4 @@ config/.env
 backups/
 backups/
 scripts/t6/salidas/
+docs/bitacora/lab*/evidencia/config/*.ora
