@@ -2,10 +2,10 @@ He leído la política de uso de IA de la asignatura.
 
 # Declaración de uso de IA · Lab 7 · E059
 
- ## Entrada 1
-    - **Herramienta** Claude
-    - **Prompt** Puedes ayudarme a comprobar si hay algun error en estas respuestas?:
-    ## Parte B · C01 · Más sesiones no es más rendimiento
+## Entrada 1
+-**Herramienta** Claude
+-**Prompt** Puedes ayudarme a comprobar si hay algun error en estas respuestas?:
+## Parte B · C01 · Más sesiones no es más rendimiento
 1. (C01) ¿Cuántas llamadas por segundo y qué p95 tuviste con 1, 2 y 8 sesiones? ¿Qué número de sesiones
 recomiendas y por qué?
 LLAMADAS= 1 sesión: 7.6 llamadas/seg, 2 sesiones: 13.8 llamadas/seg, 8 sesiones: 11.9 llamadas/seg
@@ -206,7 +206,8 @@ Para impedir que vuelva a suceder dejamos el trigger desactivado y nos aseguramo
 22. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
 La que dio más mejora por menos riesgo fue la corrección del tipo de dato en la búsqueda por código postal, cuando la web pasó de llamar a buscar_cp_v1 a buscar_cp_v2
 Pasó de p95, de 398.8ms a 1 ms. Lecturas por ejecución, de 5228 a 94. Capacidad con la misma carga, de 2585 a 32 125 búsquedas. Todo esto con un riesgo muy bajo, porque es un único cambio en la forma de llamar al procedimiento y no toca parámetros de la instancia.
-
-    **Lo use para ver si había algun concepto que no había entendido bien a lo largo del laboratorio (Utilizando a la de tutor)**
-
-    **Fue con el fin de corregir los posibles errores de las preguntas de comprobacion**
+-**Código recibido (el fragmento, o la ruta del archivo donde está):** No me dió código
+-**Dónde lo usé (parte, script o pregunta):** Preguntas de comprobación
+-**Propósito (para qué lo necesitaba):** confirmar que no habia ningun error en las preguntas
+-**Qué hace (con mis palabras; línea a línea si es SQL corto):** comprueba todas las preguntas para ver si hay algun error
+-**Evidencia de ejecución:** docs/bitacora/lab7-respuestas.md
