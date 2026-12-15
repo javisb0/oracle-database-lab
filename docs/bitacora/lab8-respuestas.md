@@ -80,22 +80,43 @@ Cambia porque con READ COMMITED es por sentencia, cada SELECT es consistente con
 2. ¿Qué error dio el UPDATE dentro de READ ONLY? ¿Qué precio tiene alargar una transacción de solo lectura (piensa en el undo y en ORA-01555)?
 El UPDATE dio el error ORA-01456: may not perform insert, delete, update operation inside a READ ONLY transaction. Cuanto más dura la transacción de solo lectura, más cambios se acumulan en la tabla desde que empezó, y más undo hay que leer para reconstruir los valores antiguos.
 
-
 ## Parte C · C05 · ORA-01555
 1. Tamaño del undo, AUTOEXTENSIBLE, UNDO_RETENTION y a qué segundo falló el informe. ¿Qué dicen MAXQUERYLEN y SSOLDERRCNT de V$UNDOSTAT?
+Tamaño: 10MB, AUTOEXTENSIBLE: NO, UNDO_RETENTION: 900 segundos, en mi log no pone que falle.
+SSOLDERRCNT es 0, no registró ningún ORA-01555 y MAXQUERYLEN es 0, no aparece registrada ninguna consulta larga.
+
 2. ¿Quién sufre el error y quién lo provoca? ¿Por qué RETENTION GUARANTEE no es gratis?
+El que sufre el error es el lector y el que lo provoca son los escritores. 
+RETENTION GUARANTEE no es gratis porque UNDO_RETENTION es solo un objetivo y Oracle puede sobrescribir undo sin caducar si necesita espacio, y eso sacrifica al lector.
 
 ## Parte C · C06 · ORA-30036
 1. Bloques y MB de undo que necesitaba la carga (USED_UBLK) y tamaño del undo cuando falló.
+La carga necesitaba 5651 bloques de undo y 44,1 MB, cuando falló el undo tenía 10 MB sin AUTOEXTEND
+
 2. ¿Qué pasaría con la atomicidad si partieras la carga en lotes con COMMIT? ¿Cuándo lo aceptarías?
+Si partes la carga en lotes con COMMIT, cada lote es una transacción independiente. Si el lote 120 falla, los 119 anteriores ya están confirmados y no se pueden deshacer.
 
 ## Parte C · C12 · Recuperación de la instancia
 1. ¿Qué valores tenían las cuentas 1 y 2 tras la caída y por qué una sobrevive y la otra no? Copia las líneas del alert log que lo prueban.
+Cuenta 1 = 1111 y Cuenta 2 = 1000, Cuenta 1 sobrevive al hacer commit, se guarda el redo en el redo log por eso consigue sobrevivir. Cuenta 2 no sobrevive porque su cambio estaba en la caché pero sin commit.
+Crash Recovery excluding pdb 2 which was cleanly closed.
+Started redo application at
+Completed redo application of 2.14MB
+Completed crash recovery at
+
 2. ¿Qué parte hace el roll forward (redo) y qué parte el rollback (undo)? ¿Por qué no hubo que restaurar nada?
+El roll forward reaplica el redo en línea desde el ultimo checkpoint, rehace todo. El rollback deshace las transacciones que quedaron sin confirmar mediante undo.
+No hubo que restaurar nada porque no se perdió ningún fichero, el redo estaba en línea y lo único que murió fue la instancia.
 
 ## Parte C · C15 · Flashback, undo temporal y cambio de undo
 1. SCN anotado, filas de la cuenta 77 antes del borrado, después y recuperadas con AS OF SCN. ¿Hasta cuándo habrías podido recuperarlas?
+SCN anotado: 17548626, 20 filas antes del borrado, después del borrado hay 0, después de recuperarlas con AS OF SCN hay 20.
+Mientras el undo siguiera disponible, con UNDO_RETENTION = 900, se podría recuperar antes de unos 15 minutos desde el borrado.
+
 2. Redo generado por la carga en la tabla temporal con TEMP_UNDO_ENABLED = FALSE y = TRUE. Al cambiar UNDO_TABLESPACE, ¿qué estado tenían los segmentos del undo antiguo y del nuevo?
+Redo generado con TEMP_UNDO_ENABLED = FALSE -> 124748 bytes
+Redo generado con TEMP_UNDO_ENABLED = TRUE -> 280 bytes
+Los 10 segmentos del undo antiguo tenían estado OFFLINE, y los 10 del nuevo tenían estado ONLINE.
 
 ## Parte D · Incidente 1 · INC-8NN
 - **Síntoma (con números):**
