@@ -1,0 +1,4 @@
+== EVIDENCIA alumno=E059 hora=2026-12-15T16:25:42Z origen=t8/INC-801_romper
+== EVIDENCIA contenedor=496e6a6edc9f dbid=1509902213 arranque=2026-12-15T16:09:02 scn=17554755
+== INC-801 · romper · alumno E059 · semilla 59
+Roto: las transferencias de la cuenta 109 no terminan.

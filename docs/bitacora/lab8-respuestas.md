@@ -118,22 +118,59 @@ Redo generado con TEMP_UNDO_ENABLED = FALSE -> 124748 bytes
 Redo generado con TEMP_UNDO_ENABLED = TRUE -> 280 bytes
 Los 10 segmentos del undo antiguo tenían estado OFFLINE, y los 10 del nuevo tenían estado ONLINE.
 
-## Parte D · Incidente 1 · INC-8NN
+## Parte D · Incidente 1 · INC-801
 - **Síntoma (con números):**
-- **Pasos del PB-8 seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+3 transferencias de +5 € esperando sobre la cuenta 109, sin error.
+t8 bloqueos: 3 sesiones (SID 177, 208, 210)
 
-## Parte D · Incidente 2 · INC-8NN
-- **Síntoma (con números):**
 - **Pasos del PB-8 seguidos (herramientas y vistas):**
+Bloque A. t8 bloqueos: raíz = SID 62, serial 25501, módulo INC-801,
+acción pantalla, STATUS INACTIVE, SEG_ESTADO 1012 s, evento SQL*Net message from client.
+Decisión: abandonada (inactiva 17 min, esperando al cliente, bloqueando a 3 sesiones).
+
 - **Causa raíz:**
+Una transacción abierta y abandonada (pantalla de ajustes de la cuenta 109 sin COMMIT)
+retiene el bloqueo de fila de la cuenta 109
+
 - **Arreglo aplicado (órdenes exactas) y por qué ese:**
+t8 matar 62
+ALTER SYSTEM SET max_idle_blocker_time = 5; (Para la prevención)
+
+Es para matar el proceso que bloquea la fila de la cuenta 109
+
 - **Verificación (archivo de evidencia con todo OK):**
+docs/bitacora/lab8/evidencia/incidentes/20261215T171251Z_INC-801_verificar.txt
+
 - **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+5 minutos como límite para terminar solo a una sesión inactiva que esté bloqueando a otras. El precio es que se deshace el trabajo sin
+confirmar de esa sesión en ese tiempo.
+
+## Parte D · Incidente 2 · INC-804
+- **Síntoma (con números):**
+El informe de cierre falla tras 1 fila a los 23,6 s con ORA-01555: snapshot too old. Los informes duran hasta 39 min o 2340 s, pero UNDO_RETENTION es 300 s y el tablespace UNDO_L8 tiene solo 10 MB
+
+- **Pasos del PB-8 seguidos (herramientas y vistas):**
+Ejecución de t8 undo y t8 parametros para inspeccionar V$PARAMETER
+
+- **Causa raíz:**
+Se redujo UNDO_RETENTION a 300 s y dejó el tablespace UNDO_L8 fijado a 10 MB sin AUTOEXTEND. Al ejecutarse lotes de escritura de 5961 bloques, los 10 MB se saturan y Oracle sobrescribe extents UNEXPIRED  antes de que el informe de 39 minutos pueda reconstruir su lectura consistente.
+
+- **Arreglo aplicado (órdenes exactas) y por qué ese:**
+t8 undo
+t8 parametros
+SELECT tablespace_name, file_name, autoextensible
+FROM dba_data_files
+WHERE tablespace_name = 'UNDO_L8'; #Esto es para ver la ruta del datafile UNDO_L8 = /opt/oracle/product/26ai/dbhomeFree/dbs/undo_l8_01.dbf
+ALTER DATABASE DATAFILE '/opt/oracle/product/26ai/dbhomeFree/dbs/undo_l8_01.dbf' AUTOEXTEND ON NEXT 50M MAXSIZE 2G
+ALTER SYSTEM SET UNDO_RETENTION = 2700 SCOPE=BOTH;
+UNDO_RETENTION = 2700 cubre con margen los 2340 s (39 min) del informe y activar AUTOEXTEND en UNDO_L8 evita que la retención sea orientativa por falta de espacio, permitiendo crecer bajo carga de escritura sin pisar el undo de los lectores.
+
+- **Verificación (archivo de evidencia con todo OK):**
+docs/bitacora/lab8/evidencia/incidentes/20261215T173902Z_INC-804_verificar.txt
+
+- **Prevención (qué evitaría que se repita) y qué precio aceptas:**
+Mantener AUTOEXTEND ON con un MAXSIZE controlado y auditar cambios de parámetros, el precio que acepto es que habrá un mayor consumo de espacio en disco para el datafile de UNDO_L8, porque conserva más tiempo imágenes anteriores.
 
 ## Parte E · Reflexión
 1. De los once casos ★, ¿cuál se parece más a algo que hayas visto en una aplicación real o en tus prácticas? ¿Qué harías distinto ahora?
-2. Un caso sin ★ (C07, C08, C10 o C11) que hayas hecho y qué aprendiste de él (opcional, cuenta para la certificación).
+No he llegado a ver ningún caso en la vida real porque no he hecho prácticas ni he manejado ninguna base de datos de ninguna aplicación.
