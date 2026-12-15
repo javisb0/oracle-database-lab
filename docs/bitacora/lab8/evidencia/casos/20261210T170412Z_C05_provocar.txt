@@ -1,0 +1,17 @@
+== EVIDENCIA alumno=E059 hora=2026-12-10T17:04:12Z origen=t8/C05_provocar
+== EVIDENCIA contenedor=496e6a6edc9f dbid=1509902213 arranque=2026-12-10T16:16:28 scn=15539624
+
+==================== C05 · provocar · un undo pequeño y fijo ====================
+  0.7  DBA | SQL> SELECT name, value FROM v$parameter WHERE name IN ('undo_tablespace', 'undo_retention', 'undo_management') ORDER BY name;
+  0.7  DBA | NAME                         VALUE
+  0.7  DBA | ---------------------------- --------------------
+  0.7  DBA | undo_management              AUTO
+  0.7  DBA | undo_retention               900
+  0.7  DBA | undo_tablespace              UNDO_L8
+  0.7  DBA | 3 rows selected.
+  0.7  DBA | SQL> SELECT tablespace_name, ROUND(bytes / 1048576) AS mb, autoextensible FROM dba_data_files WHERE tablespace_name = 'UNDO_L8';
+  0.7  DBA | TABLESPACE_N         MB AUT
+  0.7  DBA | ------------ ---------- ---
+  0.7  DBA | UNDO_L8              10 NO
+  0.7  DBA | 1 row selected.
+  0.8       -- Siguiente fase: caso8 C05 entender (tarda unos 30 s)

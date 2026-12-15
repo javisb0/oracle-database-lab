@@ -1,0 +1,7 @@
+== EVIDENCIA alumno=E059 hora=2026-12-15T16:26:23Z origen=t8/INC-801_verificar
+== EVIDENCIA contenedor=496e6a6edc9f dbid=1509902213 arranque=2026-12-15T16:09:02 scn=17554793
+== INC-801 · verificar · alumno E059 · semilla 59
+OK    Incidente INC-801 roto para E059 (semilla 59) el 2026-12-15 16:25 · cuenta 109
+FALLO sesiones esperando un bloqueo de fila (enq: TX): hay '3', se esperaba '0'
+FALLO las tres transferencias de la cuenta 109 confirmadas (saldo 1000 + 15): hay '1000', se esperaba '1015'
+FALLO falta la prevención: MAX_IDLE_BLOCKER_TIME entre 1 y 30 minutos (ahora 0)

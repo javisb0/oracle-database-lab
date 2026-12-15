@@ -1,0 +1,18 @@
+== EVIDENCIA alumno=E059 hora=2026-12-10T17:20:27Z origen=t8/C06_entender
+== EVIDENCIA contenedor=496e6a6edc9f dbid=1509902213 arranque=2026-12-10T16:16:28 scn=15542150
+
+==================== C06 · entender · la carga masiva, en una sola transacción ====================
+  0.2  APP | SQL> EXEC DBMS_APPLICATION_INFO.SET_MODULE('L8-C06', 'carga masiva')
+  0.2  APP | PL/SQL procedure successfully completed.
+  0.2  APP | SQL> SET TIMING ON
+  0.2  APP | SQL> UPDATE movimiento SET relleno = REVERSE(relleno);
+  0.7  APP | UPDATE movimiento SET relleno = REVERSE(relleno)
+  0.7  APP |        *
+  0.7  APP | ERROR at line 1:
+  0.7  APP | ORA-30036: unable to extend segment by 8 in undo tablespace 'UNDO_L8'
+  0.7  APP | Help: https://docs.oracle.com/error-help/db/ora-30036/
+  0.7  APP | Elapsed: 00:00:00.50
+  0.8  APP | SQL> SET TIMING OFF
+  0.8  APP | SQL> ROLLBACK;
+  0.8  APP | Rollback complete.
+  0.8       -- La sentencia falla y se deshace entera (atomicidad de sentencia): no queda nada a medias
